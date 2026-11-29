@@ -1,6 +1,6 @@
-import { Button, InputGroup, Popover } from "@heroui/react"
+import { Button, InputGroup, Popover, toast } from "@heroui/react"
 import { ArrowUp, Download, Ellipsis, Plus, Share, Square, SquarePen, Upload, X } from "lucide-react"
-import { useEffect, useRef, useState, type DragEvent, type RefObject } from "react"
+import { useRef, useState, type DragEvent, type RefObject } from "react"
 import type { Copy } from "../i18n"
 import { shotFromBlob, type Shot } from "../shot"
 import type { Lane } from "../studio"
@@ -30,28 +30,29 @@ export function LiveComposer(props: {
   const { copy } = props
   const fileRef = useRef<HTMLInputElement>(null)
   const importRef = useRef<HTMLInputElement>(null)
-  const [shotError, setShotError] = useState<string | null>(null)
-  const [note, setNote] = useState<string | null>(null)
   const [menu, setMenu] = useState(false)
   const shotAttempt = useRef(0)
   const live = props.mode === "live"
   const canSend = Boolean(props.draft.trim() || (live && props.shot))
 
-  useEffect(() => {
-    if (!note) return
-    const timer = window.setTimeout(() => setNote(null), 6000)
-    return () => window.clearTimeout(timer)
-  }, [note])
+  const tell = (message: string) => {
+    if (!message) return
+    if (message.startsWith("http")) {
+      toast(message, { timeout: 0 })
+      return
+    }
+    if (message === copy.importFailed || message === copy.shareTooBig) toast.danger(message)
+    else toast.success(message)
+  }
 
   const attach = async (blob: Blob) => {
     const attempt = ++shotAttempt.current
     const result = await shotFromBlob(blob)
     if (attempt !== shotAttempt.current) return
     if (!result.ok) {
-      setShotError(result.reason === "type" ? copy.shotType : result.reason === "size" ? copy.shotSize : copy.shotRead)
+      toast.danger(result.reason === "type" ? copy.shotType : result.reason === "size" ? copy.shotSize : copy.shotRead)
       return
     }
-    setShotError(null)
     props.onShot(result.shot)
   }
 
@@ -151,7 +152,7 @@ export function LiveComposer(props: {
                     data-pg="share"
                     onPress={() => {
                       setMenu(false)
-                      void props.onShare().then(setNote)
+                      void props.onShare().then(tell)
                     }}
                   >
                     <Share className="size-3.5" aria-hidden="true" />
@@ -210,7 +211,7 @@ export function LiveComposer(props: {
                 const file = event.target.files?.[0]
                 event.target.value = ""
                 if (!file) return
-                void props.onImport(file).then(setNote)
+                void props.onImport(file).then(tell)
               }}
             />
           </div>
@@ -301,26 +302,6 @@ export function LiveComposer(props: {
             )}
           </InputGroup.Suffix>
         </InputGroup>
-        {live && (shotError || note) ? (
-          <div className="flex flex-col gap-1.5" data-pg="studio">
-            {shotError ? <p className="text-xs text-muted">{shotError}</p> : null}
-            {note ? (
-              note.startsWith("http") ? (
-                <input
-                  readOnly
-                  value={note}
-                  aria-label={copy.share}
-                  className="w-full rounded-xl border border-separator bg-background px-3 py-1.5 text-xs"
-                  onFocus={(event) => event.target.select()}
-                />
-              ) : (
-                <p className="text-xs text-muted" data-pg="studio-note">
-                  {note}
-                </p>
-              )
-            ) : null}
-          </div>
-        ) : null}
       </div>
     </form>
   )

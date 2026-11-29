@@ -119,6 +119,15 @@ body {
   max-width: 1120px;
 }
 
+/* The welcome copy stays a readable measure. The suggestions follow the column, so Wide is actually wider. */
+.pg-empty {
+  max-width: 36rem;
+}
+
+.pg-column[data-width="wide"] .pg-empty {
+  max-width: none;
+}
+
 /* The frame a host gives a surface. Unlayered, so it holds over the renderer's layers. */
 .pg-surface {
   /* Tailwind sets these on the page, and they would be inherited. */

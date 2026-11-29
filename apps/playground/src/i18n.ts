@@ -91,7 +91,6 @@ export interface Copy {
   screenshot: string
   attachShot: string
   removeShot: string
-  shotHint: string
   shotType: string
   shotSize: string
   shotRead: string
@@ -221,8 +220,6 @@ const en: Copy = {
   screenshot: "Screenshot",
   attachShot: "Add a screenshot",
   removeShot: "Remove screenshot",
-  shotHint:
-    "Sent with the next message to the model you connected. It is not saved in the link or on this device. The model has to be able to see images.",
   shotType: "Use a PNG, JPEG, WebP, or GIF.",
   shotSize: "That image is too large. Try a smaller screenshot.",
   shotRead: "That image could not be read.",
@@ -411,7 +408,6 @@ const zh: Copy = {
   screenshot: "截图",
   attachShot: "添加截图",
   removeShot: "移除截图",
-  shotHint: "会随下一条消息发给你连接的模型。不会写进分享链接，也不会存在这台设备上。模型需要能看图。",
   shotType: "请用 PNG、JPEG、WebP 或 GIF。",
   shotSize: "这张图太大了。换一张小一点的截图。",
   shotRead: "这张图没能读出来。",

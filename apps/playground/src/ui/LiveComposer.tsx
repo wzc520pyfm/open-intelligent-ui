@@ -301,9 +301,8 @@ export function LiveComposer(props: {
             )}
           </InputGroup.Suffix>
         </InputGroup>
-        {live && (props.shot || shotError || note) ? (
+        {live && (shotError || note) ? (
           <div className="flex flex-col gap-1.5" data-pg="studio">
-            {props.shot ? <p className="text-xs text-muted">{copy.shotHint}</p> : null}
             {shotError ? <p className="text-xs text-muted">{shotError}</p> : null}
             {note ? (
               note.startsWith("http") ? (

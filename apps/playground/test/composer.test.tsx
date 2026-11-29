@@ -31,7 +31,6 @@ const copy = {
   screenshot: "Screenshot",
   attachShot: "Attach a screenshot",
   removeShot: "Remove screenshot",
-  shotHint: "Sent with the next message",
   shotType: "Not an image",
   shotSize: "Too large",
   shotRead: "Could not read",

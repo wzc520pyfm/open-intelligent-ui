@@ -254,7 +254,7 @@ export function LiveComposer(props: {
             <InputGroup.TextArea
               ref={props.draftRef}
               rows={1}
-              className="relative z-10 max-h-[calc(2rem*4)] min-h-8 w-full resize-none border-0 bg-transparent p-0 leading-8 shadow-none placeholder:text-transparent focus-visible:ring-0"
+              className="relative z-10 block max-h-[calc(2rem*4)] min-h-8 w-full resize-none border-0 bg-transparent p-0 leading-8 shadow-none placeholder:text-transparent focus-visible:ring-0"
               value={props.draft}
               onChange={(event) => props.onDraft(event.target.value)}
               onPaste={(event) => {

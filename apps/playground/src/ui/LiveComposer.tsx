@@ -53,11 +53,12 @@ export function LiveComposer(props: {
       setHistory(true)
       return
     }
-    historyTimer.current = window.setTimeout(() => {
-      const list = document.querySelector("[data-pg='history-list']")
-      if (list?.contains(document.activeElement)) return
-      setHistory(false)
-    }, 180)
+    historyTimer.current = window.setTimeout(() => setHistory(false), 160)
+  }
+
+  const dismissHistory = () => {
+    if (historyTimer.current !== null) window.clearTimeout(historyTimer.current)
+    setHistory(false)
   }
   const live = props.mode === "live"
   const canSend = Boolean(props.draft.trim() || (live && props.shot))
@@ -181,12 +182,33 @@ export function LiveComposer(props: {
                 className="min-w-40"
                 shouldCloseOnInteractOutside={(element) => element.closest("[data-pg='history-list']") === null}
               >
-                <Popover.Dialog className="flex flex-col gap-0.5 p-1">
+                <Popover.Dialog
+                  className="flex flex-col gap-0.5 p-1"
+                  onPointerMove={(event) => {
+                    if (!history) return
+                    const rows = event.currentTarget.querySelectorAll<HTMLElement>(
+                      "[data-pg='share'], [data-pg='export'], [data-pg='import'], [data-pg='new-chat']"
+                    )
+                    for (const row of rows) {
+                      const box = row.getBoundingClientRect()
+                      if (
+                        event.clientX >= box.left &&
+                        event.clientX <= box.right &&
+                        event.clientY >= box.top &&
+                        event.clientY <= box.bottom
+                      ) {
+                        dismissHistory()
+                        return
+                      }
+                    }
+                  }}
+                >
                   <Button
                     size="sm"
                     variant="ghost"
                     className="w-full justify-start rounded-2xl"
                     data-pg="share"
+                    onPointerEnter={dismissHistory}
                     onPress={() => {
                       setMenu(false)
                       void props.onShare().then(tell)
@@ -201,6 +223,7 @@ export function LiveComposer(props: {
                     className="w-full justify-start rounded-2xl"
                     data-pg="export"
                     isDisabled={!props.canExport}
+                    onPointerEnter={dismissHistory}
                     onPress={() => {
                       setMenu(false)
                       props.onExport()
@@ -214,6 +237,7 @@ export function LiveComposer(props: {
                     variant="ghost"
                     className="w-full justify-start rounded-2xl"
                     data-pg="import"
+                    onPointerEnter={dismissHistory}
                     onPress={() => {
                       setMenu(false)
                       importRef.current?.click()
@@ -227,6 +251,7 @@ export function LiveComposer(props: {
                     variant="ghost"
                     className="w-full justify-start rounded-2xl"
                     data-pg="new-chat"
+                    onPointerEnter={dismissHistory}
                     onPress={() => {
                       setMenu(false)
                       cancelShot()
@@ -256,7 +281,7 @@ export function LiveComposer(props: {
                       {copy.history}
                       <ChevronLeft className="ml-auto size-3.5" aria-hidden="true" />
                     </Button>
-                    <Popover.Content placement="left bottom" className="w-56">
+                    <Popover.Content placement="left bottom" className="w-56" isNonModal>
                       <Popover.Dialog
                         className="max-h-64 overflow-y-auto p-1"
                         data-pg="history-list"

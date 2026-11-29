@@ -116,6 +116,12 @@ test("history opens a scrollable list of conversations", async () => {
   const list = document.querySelector("[data-pg='history-list']")
   expect(list?.className).toContain("max-h-64")
   expect(list?.className).toContain("overflow-y-auto")
+  await act(async () => {
+    const next = document.querySelector("[data-pg='new-chat']")
+    if (!next) throw new Error("missing new chat")
+    fireEvent.pointerEnter(next)
+  })
+  expect(document.querySelector("[data-pg='history-list']")).toBeNull()
 })
 
 test("the screenshot control sits before the message, away from send", () => {

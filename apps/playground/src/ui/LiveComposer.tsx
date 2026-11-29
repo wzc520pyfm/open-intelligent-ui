@@ -1,6 +1,6 @@
 import { Button, InputGroup, Popover, toast } from "@heroui/react"
-import { ArrowUp, Download, Ellipsis, Plus, Share, Square, SquarePen, Upload, X } from "lucide-react"
-import { useRef, useState, type DragEvent, type RefObject } from "react"
+import { ArrowUp, ChevronLeft, Download, Ellipsis, History, Plus, Share, Square, SquarePen, Upload, X } from "lucide-react"
+import { useEffect, useRef, useState, type DragEvent, type RefObject } from "react"
 import type { Copy } from "../i18n"
 import { shotFromBlob, type Shot } from "../shot"
 import type { Lane } from "../studio"
@@ -25,13 +25,40 @@ export function LiveComposer(props: {
   onExport: () => void
   onImport: (file: File) => Promise<string>
   onNew: () => void
+  chats?: { id: string; title: string; current: boolean }[]
+  onOpenChat?: (id: string) => void
   canExport: boolean
 }) {
   const { copy } = props
   const fileRef = useRef<HTMLInputElement>(null)
   const importRef = useRef<HTMLInputElement>(null)
   const [menu, setMenu] = useState(false)
+  const [history, setHistory] = useState(false)
+  const historyTimer = useRef<number | null>(null)
+  const historyOpened = useRef(0)
   const shotAttempt = useRef(0)
+  const chats = props.chats ?? []
+
+  useEffect(
+    () => () => {
+      if (historyTimer.current !== null) window.clearTimeout(historyTimer.current)
+    },
+    []
+  )
+
+  const holdHistory = (open: boolean) => {
+    if (historyTimer.current !== null) window.clearTimeout(historyTimer.current)
+    if (open) {
+      historyOpened.current = Date.now()
+      setHistory(true)
+      return
+    }
+    historyTimer.current = window.setTimeout(() => {
+      const list = document.querySelector("[data-pg='history-list']")
+      if (list?.contains(document.activeElement)) return
+      setHistory(false)
+    }, 180)
+  }
   const live = props.mode === "live"
   const canSend = Boolean(props.draft.trim() || (live && props.shot))
 
@@ -132,7 +159,13 @@ export function LiveComposer(props: {
               </span>
             ) : null}
             </div>
-            <Popover isOpen={menu} onOpenChange={setMenu}>
+            <Popover
+              isOpen={menu}
+              onOpenChange={(open) => {
+                setMenu(open)
+                if (!open) setHistory(false)
+              }}
+            >
               <Button
                 isIconOnly
                 size="sm"
@@ -143,7 +176,11 @@ export function LiveComposer(props: {
               >
                 <Ellipsis className="size-4" aria-hidden="true" />
               </Button>
-              <Popover.Content placement="top end" className="min-w-40">
+              <Popover.Content
+                placement="top end"
+                className="min-w-40"
+                shouldCloseOnInteractOutside={(element) => element.closest("[data-pg='history-list']") === null}
+              >
                 <Popover.Dialog className="flex flex-col gap-0.5 p-1">
                   <Button
                     size="sm"
@@ -199,6 +236,57 @@ export function LiveComposer(props: {
                     <SquarePen className="size-3.5" aria-hidden="true" />
                     {copy.newChat}
                   </Button>
+                  <Popover
+                    isOpen={history}
+                    onOpenChange={(open) => {
+                      if (!open && Date.now() - historyOpened.current < 350) return
+                      setHistory(open)
+                    }}
+                  >
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="w-full justify-start rounded-2xl"
+                      data-pg="history"
+                      onPointerEnter={() => holdHistory(true)}
+                      onPointerLeave={() => holdHistory(false)}
+                      onPress={() => setHistory(true)}
+                    >
+                      <History className="size-3.5" aria-hidden="true" />
+                      {copy.history}
+                      <ChevronLeft className="ml-auto size-3.5" aria-hidden="true" />
+                    </Button>
+                    <Popover.Content placement="left bottom" className="w-56">
+                      <Popover.Dialog
+                        className="max-h-64 overflow-y-auto p-1"
+                        data-pg="history-list"
+                        aria-label={copy.history}
+                        onPointerEnter={() => holdHistory(true)}
+                        onPointerLeave={() => holdHistory(false)}
+                      >
+                        {chats.length === 0 ? (
+                          <p className="px-2 py-1.5 text-xs text-muted">{copy.historyEmpty}</p>
+                        ) : (
+                          chats.map((chat) => (
+                            <Button
+                              key={chat.id}
+                              size="sm"
+                              variant="ghost"
+                              className={`w-full justify-start rounded-2xl ${chat.current ? "bg-default" : ""}`}
+                              aria-current={chat.current ? "true" : undefined}
+                              onPress={() => {
+                                setHistory(false)
+                                setMenu(false)
+                                props.onOpenChat?.(chat.id)
+                              }}
+                            >
+                              <span className="truncate">{chat.title || copy.historyUntitled}</span>
+                            </Button>
+                          ))
+                        )}
+                      </Popover.Dialog>
+                    </Popover.Content>
+                  </Popover>
                 </Popover.Dialog>
               </Popover.Content>
             </Popover>

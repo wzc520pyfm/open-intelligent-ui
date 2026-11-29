@@ -38,6 +38,9 @@ const copy = {
   exportStudio: "Export",
   importStudio: "Import",
   newChat: "New",
+  history: "History",
+  historyEmpty: "None",
+  historyUntitled: "Untitled",
   studioMenu: "Actions",
   send: "Send",
   stop: "Stop",
@@ -49,7 +52,7 @@ const shot = (data: string): Shot => ({
   preview: `data:image/png;base64,${data}`,
 })
 
-function Harness(props: { initial?: Shot | null }) {
+function Harness(props: { initial?: Shot | null; chats?: { id: string; title: string; current: boolean }[] }) {
   const [current, setCurrent] = useState<Shot | null>(props.initial ?? null)
   return (
     <LiveComposer
@@ -70,6 +73,7 @@ function Harness(props: { initial?: Shot | null }) {
       onExport={() => {}}
       onImport={async () => ""}
       onNew={() => setCurrent(null)}
+      chats={props.chats}
       canExport={false}
     />
   )
@@ -90,6 +94,28 @@ test("share, export, import and a new chat open from the actions button", async 
   for (const name of ["Share", "Export", "Import", "New"]) {
     expect(screen.getByRole("button", { name })).toBeTruthy()
   }
+})
+
+test("history opens a scrollable list of conversations", async () => {
+  render(
+    <Harness
+      chats={[
+        { id: "a", title: "A ledger", current: true },
+        { id: "b", title: "Dinner for 8", current: false },
+      ]}
+    />
+  )
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Actions" }))
+  })
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "History" }))
+  })
+  expect(screen.getByRole("button", { name: "A ledger" })).toBeTruthy()
+  expect(screen.getByRole("button", { name: "Dinner for 8" })).toBeTruthy()
+  const list = document.querySelector("[data-pg='history-list']")
+  expect(list?.className).toContain("max-h-64")
+  expect(list?.className).toContain("overflow-y-auto")
 })
 
 test("the screenshot control sits before the message, away from send", () => {

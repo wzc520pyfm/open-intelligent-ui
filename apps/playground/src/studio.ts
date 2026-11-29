@@ -8,6 +8,12 @@ import type { ChatMessage } from "./live"
  */
 export const STUDIO_KEY = "oiui.studio"
 
+/** Earlier Live sessions, newest first. The one on screen is also listed here once it has something to show. */
+export const HISTORY_KEY = "oiui.studio.chats"
+
+const CHAT_KEY = "oiui.studio.chat"
+const HISTORY_CAP = 20
+
 /** Query parameter that carries a shared design (and, when it fits, the interface). */
 export const SHARE_PARAM = "studio"
 
@@ -48,6 +54,13 @@ export interface StudioRecord {
   designId?: string
   lane: Lane
   turns: StoredTurn[]
+}
+
+export interface StoredChat {
+  id: string
+  title: string
+  updated: number
+  record: StudioRecord
 }
 
 export interface DesignAssessment {
@@ -333,6 +346,102 @@ export function writeStudio(record: StudioRecord): void {
       // The browser refused the write. The session still works in memory.
     }
   }
+}
+
+export function newChatId(): string {
+  return `k${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+}
+
+export function readChatId(): string {
+  try {
+    const id = localStorage.getItem(CHAT_KEY)
+    if (id && /^k[a-z0-9]{4,24}$/.test(id)) return id
+  } catch {
+    // A private window can refuse the read. A fresh id still works for this visit.
+  }
+  const id = newChatId()
+  writeChatId(id)
+  return id
+}
+
+export function writeChatId(id: string): void {
+  try {
+    localStorage.setItem(CHAT_KEY, id)
+  } catch {
+    // The id stays in memory for this visit.
+  }
+}
+
+/** A title from the first thing the reader asked, or the design they were working on. */
+export function chatTitle(record: StudioRecord): string {
+  const asked = record.turns.find((turn) => turn.role === "user" && turn.text.trim())
+  const text = asked?.text.replace(/\n\n<interface-data>[\s\S]*$/, "").replace(/\s+/g, " ").trim()
+  if (text) return text.length > 80 ? `${text.slice(0, 79)}…` : text
+  const design = record.designs.find((item) => item.id === record.designId) ?? record.designs[0]
+  return design?.name ?? ""
+}
+
+export function chatHasContent(record: StudioRecord): boolean {
+  return record.turns.some((turn) => turn.role !== "note" && turn.text.trim().length > 0)
+}
+
+export function readChats(): StoredChat[] {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY)
+    if (!raw) return []
+    const value = JSON.parse(raw) as unknown
+    if (!Array.isArray(value)) return []
+    const chats: StoredChat[] = []
+    for (const item of value.slice(0, HISTORY_CAP)) {
+      if (!isRecord(item)) continue
+      const id = clip(item.id, 24)?.trim()
+      if (!id) continue
+      const record = normalize(item.record)
+      if (!chatHasContent(record)) continue
+      const title = clip(item.title, 80)?.trim() || chatTitle(record)
+      chats.push({
+        id,
+        title,
+        updated: typeof item.updated === "number" ? item.updated : 0,
+        record,
+      })
+    }
+    return chats
+  } catch {
+    return []
+  }
+}
+
+function writeChats(chats: StoredChat[]): void {
+  const save = (value: StoredChat[]) => localStorage.setItem(HISTORY_KEY, JSON.stringify(value))
+  try {
+    save(chats)
+  } catch {
+    try {
+      save(chats.slice(0, 8))
+    } catch {
+      // The list stays in memory for this visit.
+    }
+  }
+}
+
+/**
+ * Puts this session at the front of the history. An empty session is taken
+ * off the list, so a new chat does not occupy a row until the reader says something.
+ */
+export function saveChat(id: string, record: StudioRecord): StoredChat[] {
+  const rest = readChats().filter((chat) => chat.id !== id)
+  if (!chatHasContent(record)) {
+    writeChats(rest)
+    return rest
+  }
+  const bounded = normalize(record)
+  const next = [
+    { id, title: chatTitle(bounded), updated: Date.now(), record: bounded },
+    ...rest,
+  ].slice(0, HISTORY_CAP)
+  writeChats(next)
+  return next
 }
 
 interface Wire {

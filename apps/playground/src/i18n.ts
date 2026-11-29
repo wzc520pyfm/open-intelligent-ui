@@ -106,6 +106,9 @@ export interface Copy {
   imported: string
   importFailed: string
   newChat: string
+  history: string
+  historyEmpty: string
+  historyUntitled: string
   /** The round button that opens share, export, import and a new chat. */
   studioMenu: string
   designApplied: (name: string) => string
@@ -236,6 +239,9 @@ const en: Copy = {
   imported: "Imported. The design is saved in this browser.",
   importFailed: "That file isn't a design or a Live export.",
   newChat: "New",
+  history: "History",
+  historyEmpty: "No conversations yet",
+  historyUntitled: "Untitled",
   studioMenu: "Actions",
   designApplied: (name) => `${name} is the design on this page.`,
   designRejected: "This reply isn't a usable DESIGN.md, so the design on the page stayed as it was.",
@@ -423,6 +429,9 @@ const zh: Copy = {
   imported: "已导入。设计存在这台浏览器里。",
   importFailed: "这个文件不是设计，也不是实时的导出。",
   newChat: "新对话",
+  history: "历史对话",
+  historyEmpty: "还没有对话",
+  historyUntitled: "未命名",
   studioMenu: "功能",
   designApplied: (name) => `${name} 已用在这个页面上。`,
   designRejected: "这条回复还不是能用的 DESIGN.md，页面上的设计没有改。",

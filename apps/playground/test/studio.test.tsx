@@ -14,7 +14,9 @@ import {
   makeBundle,
   modelMessages,
   parseImport,
+  readChats,
   readStudio,
+  saveChat,
   shareHref,
   SPECIMEN,
   upsertDesign,
@@ -161,6 +163,23 @@ describe("import and local storage", () => {
     const again = upsertDesign(stored.designs, { id, name: "Noir", source })
     expect(again).toHaveLength(1)
     expect(again[0]?.prompt).toBe("dark")
+  })
+
+  test("keeps earlier conversations, newest first, and drops an empty one", () => {
+    const chat = (text: string) => ({
+      v: 1 as const,
+      lane: "interface" as const,
+      designs: [],
+      turns: [{ role: "user" as const, text, lane: "interface" as const }],
+    })
+    saveChat("a", chat("A ledger"))
+    saveChat("b", chat("Dinner for 8"))
+    expect(readChats().map((item) => [item.id, item.title])).toEqual([
+      ["b", "Dinner for 8"],
+      ["a", "A ledger"],
+    ])
+    saveChat("b", { v: 1, lane: "interface", designs: [], turns: [] })
+    expect(readChats().map((item) => item.id)).toEqual(["a"])
   })
 })
 

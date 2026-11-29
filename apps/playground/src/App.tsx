@@ -22,8 +22,12 @@ import {
   makeBundle,
   markShareApplied,
   modelMessages,
+  newChatId,
   parseImport,
+  readChatId,
+  readChats,
   readStudio,
+  saveChat,
   SHARE_PARAM,
   shareHref,
   shareWasApplied,
@@ -31,7 +35,9 @@ import {
   studioFilename,
   type Lane,
   type StoredTurn,
+  type StudioRecord,
   upsertDesign,
+  writeChatId,
   writeStudio,
 } from "./studio"
 import { THEMES } from "./themes"
@@ -215,6 +221,8 @@ export function App() {
   const [inspecting, setInspecting] = useState(() => query.inspect ?? roomy)
   const [menu, setMenu] = useState(false)
   const [turns, setTurns] = useState<Turn[]>(() => (query.live ? revive(stored.turns) : []))
+  const [chatId, setChatId] = useState(readChatId)
+  const [chats, setChats] = useState(readChats)
   const [streamingId, setStreamingId] = useState<number | null>(null)
   const [thinking, setThinking] = useState(false)
   const [surfaceState, setSurfaceState] = useState<Record<string, unknown>>({})
@@ -554,9 +562,8 @@ export function App() {
     sessionStorage.setItem(LIVE_KEY, JSON.stringify(live))
   }, [live])
 
-  useEffect(() => {
-    if (mode !== "live" || streamingId !== null) return
-    writeStudio({
+  const studioRecord = useCallback((): StudioRecord => {
+    return {
       v: 1,
       designs,
       designId: themeId,
@@ -568,8 +575,15 @@ export function App() {
         ...(turn.image ? { image: true } : null),
         ...(turn.round !== undefined ? { round: turn.round } : null),
       })),
-    })
-  }, [mode, streamingId, designs, themeId, lane, turns])
+    }
+  }, [designs, themeId, lane, turns])
+
+  useEffect(() => {
+    if (mode !== "live" || streamingId !== null) return
+    const record = studioRecord()
+    writeStudio(record)
+    setChats(saveChat(chatId, record))
+  }, [mode, streamingId, chatId, studioRecord])
 
   useEffect(() => {
     if (mode !== "live") return
@@ -874,8 +888,34 @@ export function App() {
     [stop]
   )
 
+  const applyChat = (id: string, record: StudioRecord) => {
+    const known = record.designId
+    const themeOk = Boolean(
+      known && (THEMES.some((item) => item.id === known) || record.designs.some((item) => item.id === known))
+    )
+    const nextTheme = themeOk && known ? known : "paper"
+    writeChatId(id)
+    setChatId(id)
+    setDesigns(record.designs)
+    setLane(record.lane)
+    setThemeId(nextTheme)
+    liveTheme.current = nextTheme
+    setTurns(revive(record.turns))
+    setLog([])
+    setSurfaceState({})
+    setDraft("")
+    setShot(null)
+    designBaseline.current = ""
+    ownedDesign.current = new Map()
+    window.history.replaceState(null, "", shareHref(window.location.href, null))
+  }
+
   const fresh = () => {
     stop()
+    setChats(saveChat(chatId, studioRecord()))
+    const id = newChatId()
+    writeChatId(id)
+    setChatId(id)
     setTurns([])
     setLog([])
     setSurfaceState({})
@@ -885,6 +925,15 @@ export function App() {
     designBaseline.current = ""
     ownedDesign.current = new Map()
     window.history.replaceState(null, "", shareHref(window.location.href, null))
+  }
+
+  const openChat = (id: string) => {
+    if (id === chatId) return
+    const chat = chats.find((item) => item.id === id)
+    if (!chat) return
+    stop()
+    setChats(saveChat(chatId, studioRecord()))
+    applyChat(id, chat.record)
   }
 
   const submit = () => {
@@ -1313,6 +1362,12 @@ export function App() {
               onExport={exportStudio}
               onImport={importFile}
               onNew={fresh}
+              chats={chats.map((chat) => ({
+                id: chat.id,
+                title: chat.title,
+                current: chat.id === chatId,
+              }))}
+              onOpenChat={openChat}
               canExport={canExport}
             />
           </div>

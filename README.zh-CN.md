@@ -104,6 +104,13 @@ npm create open-intelligent-ui@latest my-app
 cd my-app && npm install && npm run dev
 ```
 
+若要做可读写的工作台，先在宿主注册工具，再脚手架工作台模板。演示回复是一个客服队列：筛选、编辑，并通过这些工具写回；读取或写入失败时，界面会给出明确状态：
+
+```bash
+npm create open-intelligent-ui@latest my-workbench -- --template workbench
+cd my-workbench && npm install && npm run dev
+```
+
 或手动安装：
 
 ```bash

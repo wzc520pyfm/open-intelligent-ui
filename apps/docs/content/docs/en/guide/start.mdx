@@ -15,6 +15,13 @@ npm create open-intelligent-ui@latest my-app
 cd my-app && npm install && npm run dev
 ```
 
+For a surface that reads and writes your data, scaffold the workbench template. It registers host tools, draws a queue the reader can filter and edit, and shows a clear state when a read or write fails:
+
+```bash
+npm create open-intelligent-ui@latest my-workbench -- --template workbench
+cd my-workbench && npm install && npm run dev
+```
+
 Coding agents should load [`skills/integrate/SKILL.md`](https://github.com/wzc520pyfm/open-intelligent-ui/blob/main/skills/integrate/SKILL.md) and the repository [`llms.txt`](https://github.com/wzc520pyfm/open-intelligent-ui/blob/main/llms.txt). The chat model that *writes* markup only needs `buildSystemPrompt(...)`.
 
 ## Install [#install]

@@ -15,6 +15,13 @@ npm create open-intelligent-ui@latest my-app
 cd my-app && npm install && npm run dev
 ```
 
+若要让界面读写你的数据，脚手架工作台模板。它会注册宿主工具，画出一个可筛选、可编辑的队列，并在读取或写入失败时给出明确状态：
+
+```bash
+npm create open-intelligent-ui@latest my-workbench -- --template workbench
+cd my-workbench && npm install && npm run dev
+```
+
 写代码的智能体应加载 [`skills/integrate/SKILL.md`](https://github.com/wzc520pyfm/open-intelligent-ui/blob/main/skills/integrate/SKILL.md) 和仓库里的 [`llms.txt`](https://github.com/wzc520pyfm/open-intelligent-ui/blob/main/llms.txt)。**写标记的对话模型**只需要 `buildSystemPrompt(...)`。
 
 ## 安装 [#install]

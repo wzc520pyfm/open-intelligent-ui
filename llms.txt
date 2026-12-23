@@ -20,6 +20,12 @@ npm create open-intelligent-ui@latest my-app
 cd my-app && npm install && npm run dev
 ```
 
+Read/write workbench (host tools, filters, writes, failed read/write):
+
+```bash
+npm create open-intelligent-ui@latest my-workbench -- --template workbench
+```
+
 Or install by hand:
 
 ```bash

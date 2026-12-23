@@ -104,6 +104,13 @@ npm create open-intelligent-ui@latest my-app
 cd my-app && npm install && npm run dev
 ```
 
+For a read/write workbench, register host tools and scaffold the workbench template. The demo reply is a support queue that filters, edits and writes through those tools, and shows a clear state when a read or write fails:
+
+```bash
+npm create open-intelligent-ui@latest my-workbench -- --template workbench
+cd my-workbench && npm install && npm run dev
+```
+
 Or install by hand:
 
 ```bash

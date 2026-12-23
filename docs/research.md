@@ -1,6 +1,6 @@
 # 调研：现有 Gen UI 方案，以及 UI SDK 能否成为新方案的地基
 
-调研时间：2026-11-22。除特别注明外，结论来自官方页面、随包发布的文档，以及在本仓库里实际运行的结果。每一节末尾列出来源。
+调研时间：2026-11-22。OpenAI 智能界面一节按 2026-12-18 的工程文章更新；分享对话里看到、文章没有写明的细节仍标为观察。除特别注明外，结论来自官方页面、随包发布的文档，以及在本仓库里实际运行的结果。每一节末尾列出来源。
 
 - [结论](#结论)
 - [为什么不是 HTML](#为什么不是-html)
@@ -20,11 +20,11 @@
 
 ## 结论
 
-1. **三家方案的上限都由组件库决定。** A2UI 的原话是“Your design system, locked. Agents place only components you registered”；OpenUI 的模型只能调用用 Zod 注册过的组件；OpenAI 的说法是“构建了一个支持流式呈现的原生组件库”。模型在选择和组合。没注册过的外形，它写不出来。
+1. **A2UI 和 OpenUI 的上限由组件目录决定。** A2UI 的原话是“Your design system, locked. Agents place only components you registered”；OpenUI 的模型只能调用用 Zod 注册过的组件。模型在选择和组合。没注册过的外形，它写不出来。OpenAI 2026-12-18 的工程文章写的是另一条路：模型用一组低层原语组件、以 JSX 语法组合界面，交互靠 JavaScript；原语要足够低层，才能做出他们没有预先想到的界面。
 2. **UI SDK 可以把“组件库”换成“行为库”。** 它提供 55 个入口、367 个部件，只管焦点、键盘、选中、弹层和无障碍，不带视觉。模型拿到的是积木的“关节”，外形由它自己用布局、CSS 和 SVG 决定。
 3. **兼容性实测通过。** 55 个入口里，52 个的官方示例可以原样写成标记并渲染；Calendar 需要一个 `let:` 语法来接住函数子节点；Toast 和 Preferences 是 JavaScript API，用 `toast()` 动作和 `<state persist>` 代替。详见[实测](#ui-sdk-兼容性实测)。
 4. **UI SDK 缺的是内容。** 它没有布局、排版、图表、数据表格；交互行为它已经有了。这部分借鉴了 ChatGPT 的布局原语和 OpenUI 的数据组件，做成 15 个原语和 6 个预置组件，全部读 DESIGN.md 的令牌，和 UI SDK 互不干扰。
-5. **端渲染器必须有状态语法。** 三家都有：A2UI 用数据模型加 JSON Pointer，OpenUI 用 `$变量` 加 `Query`/`Mutation`，OpenAI 的编译产物里有常量表和数据绑定。本方案用 `<state>`、`<derive>`、`<query>`、`bind:` 和动作，写法接近 Svelte，可以边流边解析。
+5. **端渲染器必须有状态语法。** A2UI 用数据模型加 JSON Pointer，OpenUI 用 `$变量` 加 `Query`/`Mutation`。OpenAI 的工程文章写明模型用 JavaScript 写状态、绑定和回调，客户端运行时保存答案的本地状态；此前从编译产物里看到的常量表仍是观察所得。本方案用 `<state>`、`<derive>`、`<query>`、`bind:` 和动作，写法接近 Svelte，可以边流边解析。
 6. **样式靠 DESIGN.md，动效靠令牌加一套会“看”的流程。** DESIGN.md 的令牌变成 CSS 变量，正文交给模型当设计指导；动效按“变化的种类”取令牌，并用真实浏览器逐帧截图来检查。
 7. **白名单 HTML 和 SVG 可以当画材。要反对的是另一份契约：模型直接写一整页 HTML/JS。** 真正缺的是安全边界、设计系统、行为关节和端侧运行时。详见[为什么不是 HTML](#为什么不是-html)。
 
@@ -78,19 +78,19 @@ A2UI 还画过一条光谱：预制小部件 → 从原生目录组合 → 生�
 
 | | A2UI | OpenUI | OpenAI 智能界面 | 本方案 |
 | --- | --- | --- | --- | --- |
-| 模型输出 | JSON 消息流 | OpenUI Lang，一行一个组件 | Markdown 加标签，经编译器 | Markdown 加标签（IUI 标记） |
-| 可用的东西 | 宿主注册的组件目录 | 宿主用 Zod 定义的组件库 | OpenAI 自建的原生组件库 | UI SDK 行为、布局原语、CSS、SVG、`<define>` 自定义组件，少量预置组件 |
-| 模型能否做出没人预先定义的组件 | 不能 | 不能 | 文章未说明；观察到的输出都是库内组件 | 能，用行为加样式组合，或用 `<define>` |
-| 界面内状态 | 每个 surface 一份 JSON 数据模型，JSON Pointer 绑定 | `$变量`，`@Set`、`@Reset` | 编译产物含常量表和数据绑定（观察所得） | `<state>`、`<derive>`、`bind:`、赋值语句 |
-| 读写后端 | 事件回传智能体，或调用智能体侧函数 | `Query`、`Mutation`，由渲染器直接调工具 | 未公开 | `<query>` 读，`call()` 写，由渲染器直接调工具 |
+| 模型输出 | JSON 消息流 | OpenUI Lang，一行一个组件 | Markdown、JSX 和 JavaScript（类 MDX），服务端编译成 JavaScript 程序 | Markdown 加标签（IUI 标记） |
+| 可用的东西 | 宿主注册的组件目录 | 宿主用 Zod 定义的组件库 | 低层原语组件（文章举例 `box`、`text`）和 JavaScript；超出这套格式时可内联 HTML | UI SDK 行为、布局原语、CSS、SVG、`<define>` 自定义组件，少量预置组件 |
+| 模型能否做出没人预先定义的组件 | 不能 | 不能 | 能组合出没有预先做好的界面。文章写明原语须足够低层，以便做出他们没有预料到的界面。完整原语名单未公布 | 能，用行为加样式组合，或用 `<define>` |
+| 界面内状态 | 每个 surface 一份 JSON 数据模型，JSON Pointer 绑定 | `$变量`，`@Set`、`@Reset` | 模型用 JavaScript 写状态、绑定和回调；运行时保存本地状态。常量表仍是对编译产物的观察 | `<state>`、`<derive>`、`bind:`、赋值语句 |
+| 读写后端 | 事件回传智能体，或调用智能体侧函数 | `Query`、`Mutation`，由渲染器直接调工具 | 文章写了图片搜索（标签完成后服务端拉取并回填）和运行时上的有限 API；通用的工具读写没有写明 | `<query>` 读，`call()` 写，由渲染器直接调工具 |
 | 把决定交还给模型 | `action.event` | `@ToAssistant` | 未公开 | `send()` |
-| 流式渲染 | 支持 | 支持 | 支持，靠流式编译器 | 支持，半截标签会被暂缓 |
-| 视觉来源 | 宿主组件自带 | 宿主组件自带 | 组件库自带 | DESIGN.md：令牌变 CSS 变量，正文进提示词 |
-| 动效 | 由组件决定 | 由组件决定 | 由组件决定 | 设计系统里的动效令牌，加标记属性 |
-| 跨端 | React、Lit、Angular、Flutter、SwiftUI、Compose | React、Vue、Svelte、Angular 等 | ChatGPT 网页与移动端 | React、Vue、Svelte、Solid、Web Components 五个渲染器，UI SDK 支持的每个框架各一个 |
-| 安全边界 | 声明式数据，不执行代码 | 声明式语言 | 未公开 | 声明式标记；表达式在解释器里运行，CSS 被限定作用域 |
+| 流式渲染 | 支持 | 支持 | 支持。自动闭合 JSX 和 Markdown；开始标签完整后编译器补上结束标签；JavaScript 块用分隔符，控件可以在其余内容还在流时使用 | 支持，半截标签会被暂缓 |
+| 视觉来源 | 宿主组件自带 | 宿主组件自带 | 组件默认样式；文章写明不设属性时也要好看 | DESIGN.md：令牌变 CSS 变量，正文进提示词 |
+| 动效 | 由组件决定 | 由组件决定 | 文章未说明动效由谁决定 | 设计系统里的动效令牌，加标记属性 |
+| 跨端 | React、Lit、Angular、Flutter、SwiftUI、Compose | React、Vue、Svelte、Angular 等 | ChatGPT 网页与移动端；移动端组件渲染为原生视图 | React、Vue、Svelte、Solid、Web Components 五个渲染器，UI SDK 支持的每个框架各一个 |
+| 安全边界 | 声明式数据，不执行代码 | 声明式语言 | 模型代码在隔离沙箱中运行，经运行时向渲染器发送 UI 更新；动作走有限 API。文章把运行时里的 `fetch` 当作要把数据送出 ChatGPT 的风险并做了加固 | 声明式标记；表达式在解释器里运行，CSS 被限定作用域 |
 
-这张表里本方案最弱的一项是成熟度：五个渲染器里四个是新写的，都没有在产品里用过；UI SDK 自身还在 beta。最强的一项是第三行。
+这张表里本方案最弱的一项是成熟度：五个渲染器里四个是新写的，都没有在产品里用过；UI SDK 自身还在 beta。
 
 ## A2UI
 
@@ -124,25 +124,41 @@ Thesys 维护的开源方案，核心是 OpenUI Lang。
 
 ## OpenAI 智能界面
 
-2026-10-07 随 GPT-6 发布。
+2026-10-07 随 GPT-6 发布。2026-12-18，OpenAI 发表工程文章 “How we built Intelligent UI in ChatGPT”，说明了响应格式和渲染栈。
 
-**官方文章说了什么：**
+**发布文章（2026-10-07）说了什么：**
 
 - 回答可以包含图形、可点按的按钮、表单、图表和可直接使用的交互体验；模型自己决定用界面还是用文字。
 - 实现上是“一个支持流式呈现的原生组件库，以及一个能在模型生成界面的同时对其进行处理的编译器”。组件库提供熟悉的设计基础，模型决定如何组合。
 - 模型经过专门训练，评估维度是清晰度、实用性和完整性。
 - 展望：“不再是人去适应软件，而是软件来适应人。”
 
-**从一段分享对话的页面数据里观察到的**（非公开文档，可能随版本变化）：
+**工程文章（2026-12-18）说了什么：**
 
-- 模型的原始输出是 Markdown 混合标签。小写标签是布局和文字原语：`<box>`、`<row>`、`<grid>`、`<grid-item>`、`<list>`、`<list-item>`、`<text>`、`<title>`、`<badge>`、`<icon>`、`<divider>`。大写开头的是智能组件：`<AsyncImage query="…">`、`<Entity value="…">`、`<Link ref="…">`。
+- 目标是让 ChatGPT 用为这一次回答设计的界面来作答。格式要同时有 HTML 的表达范围、答题卡片的完成度，以及日常对话的速度。
+- 他们试过 Markdown、内联 HTML、预先做好的答题卡片。HTML 生成慢，移动端要放进 WebView。卡片对天气、股价这类格式固定的请求又快又好看，但用户稍微改一下问法就不够用：比较两座城市的天气时，卡片可以出现两次，却不能并排放在一起比。为每种请求预先设计和建造一张卡片，他们判断说不通。
+- 选定的格式是 Markdown、JSX 和 JavaScript，类 MDX，用他们自己的组件库。模型用一组低层原语组件以 JSX 组合界面，交互用 JavaScript，概念接近 React 的状态、绑定和回调。文章举例的组件是 `box` 和 `text`，对应 HTML 的 `div` 和 `span`。完整的原语名单文章没有列出。
+- 原语粒度：必须足够低层，模型才能组合出他们没有预料到的界面；又要足够抽象，模型不必每次重做一整套 UI 系统的细节。
+- 选用模型在预训练里已经熟悉的语法，训练时间用来教判断，而不是一门新语言。和现有标准的偏差，文章说只留给安全和延迟上的需要。
+- 组件默认样式承担 ChatGPT 的外观；每个组件在不设属性时也要好看，单独用和和其他组件一起用都一样。这样模型少做布局和样式上的决定，也少花 token。
+- 流式：自动闭合 JSX 标签和 Markdown。JavaScript 块用特殊分隔符包起来，模型可以在控件出现前写下这块控件最少需要的代码，用户可以在其余内容还在生成时操作已经出现的部分。
+- 超出这套格式的能力（文章举例完整的 3D 库、Web Audio API）可以内联 HTML，并带上 ChatGPT 的共享样式。
+- 渲染栈三部分：服务端编译器把回复编成 JavaScript 程序；客户端运行时执行程序、保存本地状态、处理交互；各平台原生渲染器把结果画出来。移动端组件渲染为原生视图。
+- 编译器在 JSX 开始标签完整后补上结束标签，客户端可以在子节点还在写的时候先画出这个组件。模型要显示一张图时，可以在图该出现的位置写一条搜索；标签一完整，服务端就开始搜，结果就绪后填回。
+- 模型写的代码在隔离沙箱里运行，通过运行时把 UI 更新交给渲染器；动作走有限 API。文章举例：若让模型从运行时 `fetch`，可能把数据送出 ChatGPT。他们用自动化红队测试加固了这些边界。
+- 流式过程中用户改过的状态会保留：运行时在更新之间保持组件身份和状态，滑块不会弹回初始值。
+- 以前团队设计和建造一组界面供模型挑选；现在模型可以自己设计界面。产品投入转到建造和塑造这套生成界面的系统上。
+
+**从一段分享对话的页面数据里观察到的**（非公开文档，可能随版本变化；工程文章没有逐条确认这些细节）：
+
+- 模型的原始输出是 Markdown 混合标签。小写标签是布局和文字原语：`<box>`、`<row>`、`<grid>`、`<grid-item>`、`<list>`、`<list-item>`、`<text>`、`<title>`、`<badge>`、`<icon>`、`<divider>`。大写开头的是智能组件：`<AsyncImage query="…">`、`<Entity value="…">`、`<Link ref="…">`。其中 `<box>` 和 `<text>` 与工程文章的举例一致；其余名字仍是观察。
 - 属性写法是 `gap={3}`、`align="center"`、`background="surface-secondary"`、`color="secondary"`，颜色和间距用的是语义名，不是具体值。
-- 有 Svelte 风格的控制流：`{#each [...] as item} … {item.t} … {/each}`。
-- 编译产物是一个渲染函数，形如 `DIL.render(__dil.jsx(() => { const __dilConstants = DIL.useConstants(); const __dilModelDataBindings = DIL.useAppData(…modelDataBindings…) … }))`，文字被抽成常量表，求值包在 `__dilSafe(evaluate, failureValue)` 里。可见确实存在“模型数据绑定”这一层，以及“某个表达式失败不拖垮整体”的容错。
+- 有 Svelte 风格的控制流：`{#each [...] as item} … {item.t} … {/each}`。工程文章写的是 JSX 和 JavaScript，没有提到这种控制流。
+- 编译产物是一个渲染函数，形如 `DIL.render(__dil.jsx(() => { const __dilConstants = DIL.useConstants(); const __dilModelDataBindings = DIL.useAppData(…modelDataBindings…) … }))`，文字被抽成常量表，求值包在 `__dilSafe(evaluate, failureValue)` 里。工程文章确认存在服务端编译器和“编成 JavaScript 程序”，没有写出这些内部名字，也没有写常量表。
 
-对本方案的启发：标记的整体形态（Markdown、小写原语、大写组件、`{#each}`、语义化属性值）直接沿用，这样模型已有的习惯可以迁移；容错也照做了，每个块有自己的错误边界。大写标签背后是 UI SDK 的全部行为，加上模型自己 `<define>` 的组件，不再限于一份封闭的组件库。
+对本方案的启发：标记的整体形态（Markdown、小写原语、大写组件、`{#each}`、语义化属性值）直接沿用，这样模型已有的习惯可以迁移；容错也照做了，每个块有自己的错误边界。大写标签背后是 UI SDK 的全部行为，加上模型自己 `<define>` 的组件。工程文章把 OpenAI 的组件库描述为低层原语，而不是预先做好的卡片。
 
-来源：<https://openai.com/zh-Hans-CN/index/gpt-6-for-everyone/>；分享对话 <https://chatgpt.com/share/6b028551-ed5c-83ec-b8b4-e6077d6b79e1> 的页面内嵌数据。
+来源：<https://openai.com/zh-Hans-CN/index/gpt-6-for-everyone/>；<https://openai.com/index/how-we-built-intelligent-ui/>；分享对话 <https://chatgpt.com/share/6b028551-ed5c-83ec-b8b4-e6077d6b79e1> 的页面内嵌数据。
 
 ## UI SDK
 
@@ -419,7 +435,7 @@ Vue 之后把 UI SDK 支持的其余三个也做了：`@open-intelligent-ui/soli
 
 - **只在一个模型上测量过。** 上一节的 32 份回复来自同一个较强的模型。环境里没有 DeepSeek、OpenAI 等的密钥，所以更小、更便宜的模型写得怎么样、修复之后的通过率是多少，没有数据；在演示站里见到的 Events 警告也没能原样复现。演示站的 Live 模式可以接任意 OpenAI 兼容端点，SSE 客户端和修复循环只对着假端点测过。
 - **token 成本没有量过。** 默认系统提示词约 3.4 万字符。标记比 JSON 省多少、比 OpenUI Lang 多多少，没有做基准。
-- **OpenAI 的语法是从一段对话里看到的**，不是规范，文中标了“观察所得”的都属于这一类。
+- **OpenAI 的工程文章公开了格式（Markdown、JSX、JavaScript）和原语粒度，以及编译器、运行时、沙箱和原生渲染器。** 分享对话里看到的具体标签名、属性写法、`{#each}` 和编译产物细节，文章没有逐条确认，文中仍标为观察。
 - **React 之外的四个渲染器是新的。** 它们和 React 的一致性由测试和 Chrome 里的对比守着，但都没有在真实的应用里用过，服务端渲染后的水合也没有测过。见“[其他框架](#其他框架)”。
 - **UI SDK 是 beta。** 以上结论对应 0.1.0-beta.13。
 - **浏览器。** 目测检查只在桌面版 Chrome 里做过；`morph` 依赖 View Transitions API，不支持的浏览器会直接切换。

@@ -2,6 +2,13 @@
 
 [English](README.md) · [中文](README.zh-CN.md)
 
+<a href="https://trendshift.io/repositories/386630?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-386630" target="_blank" rel="noopener noreferrer">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://trendshift.io/api/badge/trendshift/repositories/386630/daily?language=TypeScript&amp;theme=dark"/>
+    <img src="https://trendshift.io/api/badge/trendshift/repositories/386630/daily?language=TypeScript" alt="wzc520pyfm/open-intelligent-ui | Trendshift" width="250" height="55"/>
+  </picture>
+</a>
+
 Intelligent Generative UI without a component catalog — the model builds pages on [UI SDK](https://ui-sdk.dev/docs) and [DESIGN.md](https://github.com/google-labs-code/design.md).
 
 [Documentation](https://open-intelligent-ui.pages.dev/docs/) ([中文](https://open-intelligent-ui.pages.dev/docs/zh/)), with every example drawn live · [Playground](https://open-intelligent-ui.pages.dev/)

@@ -2,6 +2,13 @@
 
 [English](README.md) · 中文
 
+<a href="https://trendshift.io/repositories/386630?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-386630" target="_blank" rel="noopener noreferrer">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://trendshift.io/api/badge/trendshift/repositories/386630/daily?language=TypeScript&amp;theme=dark"/>
+    <img src="https://trendshift.io/api/badge/trendshift/repositories/386630/daily?language=TypeScript" alt="wzc520pyfm/open-intelligent-ui | Trendshift" width="250" height="55"/>
+  </picture>
+</a>
+
 智能的生成式 UI 方案：无需预置组件，由模型基于 [UI SDK](https://ui-sdk.dev/docs) 与 [DESIGN.md](https://github.com/google-labs-code/design.md) 构建页面。
 
 [文档](https://open-intelligent-ui.pages.dev/docs/zh/)（[English](https://open-intelligent-ui.pages.dev/docs/)），每个例子都实时渲染 · [演示站](https://open-intelligent-ui.pages.dev/)

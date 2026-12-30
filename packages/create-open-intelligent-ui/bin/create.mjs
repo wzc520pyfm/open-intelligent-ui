@@ -3,6 +3,7 @@
 //
 //   npm create open-intelligent-ui@latest my-app
 //   node bin/create.mjs my-app --template react-vite
+//   node bin/create.mjs my-app --template workbench
 
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
@@ -67,13 +68,17 @@ console.log(`  cd ${dir === "." ? "." : dir}`)
 console.log("  npm install")
 console.log("  npm run dev")
 console.log("")
-console.log("Demo reply needs no API key. For Live, copy .env.example to .env.")
+console.log(
+  template === "workbench"
+    ? "The demo workbench needs no API key. For Live, copy .env.example to .env."
+    : "Demo reply needs no API key. For Live, copy .env.example to .env."
+)
 
 function printHelp() {
   console.log(`Usage: create-open-intelligent-ui [dir] [options]
 
 Options:
-  --template, -t   Template name (default: react-vite)
+  --template, -t   Template name (default: react-vite; also: workbench)
   --name           package.json "name" (default: from dir)
   --help, -h       Show this help
 

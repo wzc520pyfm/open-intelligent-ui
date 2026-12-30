@@ -98,6 +98,24 @@ buildSystemPrompt({
 
 工具在浏览器里运行，用的是用户的会话，替模型写的标记办事。把每次调用都当作不可信输入：在服务器上检查权限并做校验，只描述用户有权使用的工具，破坏性的写入要在你自己的 UI 里确认。更多内容见[安全](/zh/guide/safety)。
 
+## 工作台 [#a-workbench]
+
+工作台是一块能筛选列表、打开一行、再通过你的工具把改动写回去的界面，中间不必再问模型。路径就是上面这些工具已经在走的路：
+
+1. 在渲染器上注册函数：`tools={{ listTickets, updateTicket, createTicket }}`。
+2. 在 `buildSystemPrompt({ tools })` 里描述这些工具，并把同样的名字交给 `checkMarkup`。
+3. 让标记用 `<query>` 读取、用 `call()` 写入，读取失败时显示 `tickets.error`。
+4. 失败的 `call()` 会中止事件处理。渲染器把错误显示成 toast，`onTool` 会以 `kind: "write"`、`status: "error"` 报告它。
+
+演示站上的[客服工作台](https://open-intelligent-ui.pages.dev)就是这样一块界面。要把这条路径拷进产品：
+
+```bash
+npm create open-intelligent-ui@latest my-workbench -- --template workbench
+cd my-workbench && npm install && npm run dev
+```
+
+模板自带一个内存工单系统。把 `src/tools.ts` 里的函数换成你的 API，名字保持不变，再用 **Fail reads** / **Fail writes** 看两种失败状态。演示回复不需要 API key。
+
 ## 把回合交回去 [#handing-the-turn-back]
 
 界面靠 `send(text, data)` 变成对话。用户做完选择，按下按钮，模型就收到一句话，里面带着用户选的数字。

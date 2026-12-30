@@ -20,7 +20,7 @@ fit before changing code.
 | `pnpm design:lint` | Check `design/*.DESIGN.md` with the DESIGN.md CLI. |
 | `pnpm build:packages` | Build `packages/*` to `dist/` (ESM, type declarations, `styles.css`). |
 | `pnpm check:packages` | Pack every package as `pnpm publish` would and check the tarballs. |
-| `node packages/create-open-intelligent-ui/bin/create.mjs <dir>` | Scaffold a Vite + React app wired to the renderer (same as `npm create open-intelligent-ui`). |
+| `node packages/create-open-intelligent-ui/bin/create.mjs <dir>` | Scaffold a Vite + React app wired to the renderer (same as `npm create open-intelligent-ui`). `--template workbench` adds host tools and a read/write queue. |
 
 There is no linter or formatter configured. Match the surrounding code: no
 semicolons, double quotes, two spaces.

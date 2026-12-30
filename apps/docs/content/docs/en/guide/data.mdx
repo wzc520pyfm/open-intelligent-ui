@@ -98,6 +98,24 @@ The example below runs against an in-memory ticket system on this page.
 
 Tools run in the browser, with the reader's session, on behalf of markup a model wrote. Treat every call as untrusted input: check permissions and validate on the server, describe only tools the reader may use, and confirm destructive writes in your own UI. [Safety](/guide/safety) has more.
 
+## A workbench [#a-workbench]
+
+A workbench is a surface that filters a list, opens a row, and writes the change back through your tools, with no model call in between. The path is the same one the tools above already use:
+
+1. Register the functions on the renderer: `tools={{ listTickets, updateTicket, createTicket }}`.
+2. Describe those tools in `buildSystemPrompt({ tools })`, and pass the same names to `checkMarkup`.
+3. Let the markup read with `<query>`, write with `call()`, and show `tickets.error` when a read fails.
+4. A failed `call()` stops the handler. The renderer shows the error as a toast, and `onTool` reports it as `kind: "write"`, `status: "error"`.
+
+The playground's [support workbench](https://open-intelligent-ui.pages.dev) is that interface. To copy the path into a product:
+
+```bash
+npm create open-intelligent-ui@latest my-workbench -- --template workbench
+cd my-workbench && npm install && npm run dev
+```
+
+The template ships an in-memory ticket system. Replace the functions in `src/tools.ts` with your API, keep the names, and use **Fail reads** / **Fail writes** to see both error states. Demo reply needs no API key.
+
 ## Handing the turn back [#handing-the-turn-back]
 
 `send(text, data)` is how an interface becomes a conversation. The reader makes their choices, presses a button, and the model receives a sentence with the numbers they chose.

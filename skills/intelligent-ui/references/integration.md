@@ -171,6 +171,12 @@ permissions and validate on the server, list only tools the reader may use,
 and confirm destructive writes in your own UI if the stakes are high. Only
 tools you pass exist; markup has no other way to reach the network.
 
+A workbench is this path in a product: the same tool names in the prompt,
+the checker and `tools`, `<query>` to read, `call()` to write, `tickets.error`
+when a read fails, and a toast when a write fails. Scaffold it with
+`npm create open-intelligent-ui@latest my-workbench -- --template workbench`,
+then replace `src/tools.ts` with your API.
+
 ## Take the turn back
 
 `onAction` receives what the interface asks of its host:

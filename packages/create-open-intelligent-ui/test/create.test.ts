@@ -30,6 +30,52 @@ describe("create-open-intelligent-ui", () => {
     }
   })
 
+  it("keeps the default starter when no template is named", () => {
+    const work = mkdtempSync(join(tmpdir(), "iui-create-"))
+    try {
+      const dir = join(work, "starter")
+      execFileSync(process.execPath, [bin, dir], { stdio: "pipe" })
+      const app = readFileSync(join(dir, "src/App.tsx"), "utf8")
+      expect(app).toContain("Open Intelligent UI starter")
+      expect(app).not.toContain("listTickets")
+      expect(existsSync(join(dir, "src/tools.ts"))).toBe(false)
+    } finally {
+      rmSync(work, { recursive: true, force: true })
+    }
+  })
+
+  it("scaffolds a workbench with host tools, a query and writes", () => {
+    const work = mkdtempSync(join(tmpdir(), "iui-create-"))
+    try {
+      const dir = join(work, "desk")
+      execFileSync(process.execPath, [bin, dir, "--template", "workbench", "--name", "desk"], { stdio: "pipe" })
+      expect(existsSync(join(dir, "src/tools.ts"))).toBe(true)
+      expect(existsSync(join(dir, "src/workbench.iui"))).toBe(true)
+      const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"))
+      expect(pkg.name).toBe("desk")
+      const chat = readFileSync(join(dir, "src/chat.ts"), "utf8")
+      expect(chat).toContain("TICKET_TOOLS")
+      expect(chat).toContain("checkMarkup")
+      expect(chat).toContain("tools: TICKET_TOOL_NAMES")
+      const app = readFileSync(join(dir, "src/App.tsx"), "utf8")
+      expect(app).toContain("tools={tools}")
+      expect(app).toContain("onTool")
+      expect(app).toContain("Fail reads")
+      expect(app).toContain("Fail writes")
+      const markup = readFileSync(join(dir, "src/workbench.iui"), "utf8")
+      expect(markup).toContain('<query id="tickets" tool="listTickets"')
+      expect(markup).toContain('call("updateTicket"')
+      expect(markup).toContain("tickets.error")
+      const tools = readFileSync(join(dir, "src/tools.ts"), "utf8")
+      expect(tools).toContain("listTickets")
+      expect(tools).toContain("updateTicket")
+      expect(tools).toContain("Could not load tickets")
+      expect(tools).toContain("Could not save the ticket")
+    } finally {
+      rmSync(work, { recursive: true, force: true })
+    }
+  })
+
   it("refuses a non-empty target", () => {
     const work = mkdtempSync(join(tmpdir(), "iui-create-"))
     try {

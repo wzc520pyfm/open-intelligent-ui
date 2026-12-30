@@ -18,6 +18,7 @@ yourself for demos or fixtures, `skills/intelligent-ui/SKILL.md`.
 | Goal | Do this |
 | --- | --- |
 | New demo app | `npm create open-intelligent-ui@latest <dir>` then `npm install && npm run dev` |
+| Read/write workbench | `npm create open-intelligent-ui@latest <dir> -- --template workbench`; replace `src/tools.ts` with your API |
 | Existing React 19 app | Install packages below; copy the loop from [Minimal product loop](#minimal-product-loop) |
 | Vue / Svelte / Solid / no framework | Same loop; swap the renderer package (see table) |
 | Only author markup | Stop; use `skills/intelligent-ui` instead |
@@ -121,13 +122,18 @@ Checklist for a correct integration:
 
 ```bash
 npm create open-intelligent-ui@latest my-app
-# options: --template react-vite (default), --name <pkg-name>
+# options: --template react-vite (default) | workbench, --name <pkg-name>
 cd my-app && npm install && npm run dev
 ```
 
-The scaffold includes a demo reply (no API key) and a Live path that uses
+The default scaffold includes a demo reply (no API key) and a Live path that uses
 `VITE_OPENAI_API_KEY` / `VITE_OPENAI_BASE_URL` / `VITE_OPENAI_MODEL` when set.
 It already wires `checkMarkup` + `repairMessage`.
+
+`--template workbench` is the read/write path: host tools in `src/tools.ts`,
+the same names in the prompt and the checker, a demo workbench that filters
+and edits, `tickets.error` when a read fails, and a toast when a write fails.
+Keep the tool names when you swap in your API.
 
 ## Dual roles again
 

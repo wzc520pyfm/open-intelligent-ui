@@ -32,6 +32,29 @@ function asList(value: unknown): unknown[] {
   return Array.isArray(value) ? value : []
 }
 
+/**
+ * Writes a data key as an own property. Group names come from data, so
+ * "constructor" or "toString" must not be mistaken for an existing entry
+ * through the prototype, and "__proto__" must become a key, not a new
+ * prototype.
+ */
+function setOwn(
+  record: Record<string, unknown>,
+  key: string,
+  value: unknown
+): void {
+  if (key === "__proto__") {
+    Object.defineProperty(record, key, {
+      value,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    })
+  } else {
+    record[key] = value
+  }
+}
+
 function toDate(value: unknown, now: () => number): Date | null {
   if (value === undefined || value === null || value === "") {
     return new Date(now())
@@ -139,7 +162,7 @@ export function createBuiltins(
     fromEntries: (value) => {
       const out: Record<string, unknown> = {}
       for (const entry of asList(value)) {
-        if (Array.isArray(entry)) out[String(entry[0])] = entry[1]
+        if (Array.isArray(entry)) setOwn(out, String(entry[0]), entry[1])
       }
       return out
     },
@@ -289,8 +312,8 @@ export function createBuiltins(
       const out: Record<string, unknown[]> = {}
       for (const item of asList(list)) {
         const group = String(pick(item))
-        if (group === "__proto__") continue
-        ;(out[group] ??= []).push(item)
+        if (!Object.hasOwn(out, group)) setOwn(out, group, [])
+        out[group]!.push(item)
       }
       return out
     },
@@ -299,8 +322,7 @@ export function createBuiltins(
       const out: Record<string, number> = {}
       for (const item of asList(list)) {
         const group = String(pick(item))
-        if (group === "__proto__") continue
-        out[group] = (out[group] ?? 0) + 1
+        setOwn(out, group, (Object.hasOwn(out, group) ? out[group]! : 0) + 1)
       }
       return out
     },

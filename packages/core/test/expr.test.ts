@@ -118,6 +118,35 @@ describe("expressions", () => {
     expect(calc("Math.max(1, 5, 3)")).toBe(5)
   })
 
+  test("grouping by a name inherited from Object.prototype", () => {
+    const rows = [
+      { kind: "constructor" },
+      { kind: "toString" },
+      { kind: "constructor" },
+      { kind: "__proto__" },
+    ]
+    const grouped = calc("groupBy(rows, 'kind')", { rows }) as Record<
+      string,
+      unknown[]
+    >
+    expect(Object.keys(grouped)).toEqual([
+      "constructor",
+      "toString",
+      "__proto__",
+    ])
+    expect(grouped["constructor"]).toHaveLength(2)
+    expect(grouped["toString"]).toHaveLength(1)
+    expect(grouped["__proto__"]).toHaveLength(1)
+    expect(calc("entries(countBy(rows, 'kind'))", { rows })).toEqual([
+      ["constructor", 2],
+      ["toString", 1],
+      ["__proto__", 1],
+    ])
+    expect(
+      calc("keys(fromEntries([['__proto__', 1], ['a', 2]]))")
+    ).toEqual(["__proto__", "a"])
+  })
+
   test("unknown names are undefined instead of throwing", () => {
     expect(calc("nope")).toBeUndefined()
     expect(calc("nope.deeper.still")).toBeUndefined()

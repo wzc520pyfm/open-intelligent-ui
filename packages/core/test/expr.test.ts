@@ -160,6 +160,17 @@ describe("expressions", () => {
     expect(calc("{ ...groupBy(rows, 'kind') }.ok.length", { rows })).toBe(1)
   })
 
+  test("spreading keeps enumerable symbol keys", () => {
+    const token = Symbol("token")
+    const source = { [token]: 9, ok: 1 }
+    const spread = calc("{ ...source }", { source }) as Record<
+      PropertyKey,
+      unknown
+    >
+    expect(spread[token]).toBe(9)
+    expect(spread["ok"]).toBe(1)
+  })
+
   test("unknown names are undefined instead of throwing", () => {
     expect(calc("nope")).toBeUndefined()
     expect(calc("nope.deeper.still")).toBeUndefined()

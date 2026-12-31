@@ -152,9 +152,11 @@ function copySpread(
   out: Record<string, unknown>,
   value: Record<string, unknown>
 ): void {
-  for (const key of Object.keys(value)) {
+  for (const key of Reflect.ownKeys(value)) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key)
+    if (!descriptor?.enumerable) continue
     Object.defineProperty(out, key, {
-      value: value[key],
+      value: (value as Record<PropertyKey, unknown>)[key],
       enumerable: true,
       writable: true,
       configurable: true,

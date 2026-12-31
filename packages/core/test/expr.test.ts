@@ -147,6 +147,19 @@ describe("expressions", () => {
     ).toEqual(["__proto__", "a"])
   })
 
+  test("spreading a grouped result keeps its own keys", () => {
+    const rows = [{ kind: "ok" }, { kind: "__proto__" }]
+    const spread = calc("{ ...groupBy(rows, 'kind') }", { rows }) as Record<
+      string,
+      unknown[]
+    >
+    expect(Object.keys(spread)).toEqual(["ok", "__proto__"])
+    expect(spread["ok"]).toHaveLength(1)
+    expect(spread["__proto__"]).toHaveLength(1)
+    expect(Object.getPrototypeOf(spread)).toBe(Object.prototype)
+    expect(calc("{ ...groupBy(rows, 'kind') }.ok.length", { rows })).toBe(1)
+  })
+
   test("unknown names are undefined instead of throwing", () => {
     expect(calc("nope")).toBeUndefined()
     expect(calc("nope.deeper.still")).toBeUndefined()

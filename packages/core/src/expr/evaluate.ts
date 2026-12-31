@@ -142,6 +142,26 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return proto === Object.prototype || proto === null
 }
 
+/**
+ * Copies spread keys as own data properties. Object.assign would invoke
+ * the inherited __proto__ setter, so spreading a grouped result that
+ * contains a __proto__ group would replace the copy's prototype and make
+ * even its ordinary groups unreadable.
+ */
+function copySpread(
+  out: Record<string, unknown>,
+  value: Record<string, unknown>
+): void {
+  for (const key of Object.keys(value)) {
+    Object.defineProperty(out, key, {
+      value: value[key],
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    })
+  }
+}
+
 export function isCallable(value: unknown): value is AnyFn {
   return typeof value === "function" && callables.has(value)
 }
@@ -645,7 +665,7 @@ function evalNode(node: Expr, scope: Scope, env: Env): unknown {
       for (const prop of node.props) {
         if (prop.type === "Spread") {
           const value = evalNode(prop.arg, scope, env)
-          if (isPlainObject(value)) Object.assign(out, value)
+          if (isPlainObject(value)) copySpread(out, value)
           continue
         }
         const key =

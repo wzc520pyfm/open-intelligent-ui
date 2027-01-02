@@ -224,9 +224,13 @@ const ARRAY_METHODS: Record<string, Method<unknown[]>> = {
   flat: (self, depth) => self.flat(Math.min(Number(depth ?? 1), 8)),
   at: (self, index) => self.at(Number(index)),
   with: (self, index, value) => {
+    const i = Math.trunc(Number(index)) || 0
+    const actual = i < 0 ? self.length + i : i
+    if (actual < 0 || actual >= self.length) {
+      throw new ExprRuntimeError(`List index ${i} is out of range`)
+    }
     const copy = self.slice()
-    const i = Number(index)
-    copy[i < 0 ? copy.length + i : i] = value
+    copy[actual] = value
     return copy
   },
   sort: (self, fn) =>

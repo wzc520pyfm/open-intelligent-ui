@@ -102,6 +102,29 @@ describe("expressions", () => {
     expect(state.get("list")).toEqual([3, 1, 2])
   })
 
+  test("list.with() matches Array.prototype.with bounds and truncation", () => {
+    const { host, state } = createHost({ list: [1, 2] })
+    expect(evaluate(parseExpression("list.with(0, 9)"), new Scope(), host)).toEqual([9, 2])
+    expect(evaluate(parseExpression("list.with(-1, 9)"), new Scope(), host)).toEqual([1, 9])
+    expect(evaluate(parseExpression("list.with(-2, 9)"), new Scope(), host)).toEqual([9, 2])
+    expect(state.get("list")).toEqual([1, 2])
+
+    expect(calc("[1, 2].with(1.5, 9)")).toEqual([1, 9])
+    expect(calc("[1, 2].with(-1.5, 9)")).toEqual([1, 9])
+    expect(calc("[1, 2].with(-0.5, 9)")).toEqual([9, 2])
+    expect(calc("[1, 2].with(undefined, 9)")).toEqual([9, 2])
+
+    for (const src of [
+      "[1, 2].with(2, 9)",
+      "[1, 2].with(5, 9)",
+      "[1, 2].with(-3, 9)",
+      "[1, 2].with(-5, 9)",
+      "[].with(0, 9)",
+    ]) {
+      expect(() => calc(src), src).toThrow(ExprRuntimeError)
+    }
+  })
+
   test("formatting helpers", () => {
     expect(calc("currency(1234.5)")).toBe("$1,234.50")
     expect(calc("currency(12, 'EUR', 0)")).toBe("€12")
